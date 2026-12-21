@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pulse" />
+  <title>Pulse — Мессенджер</title>
+  <link id="favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%236366f1%22/><path d=%22M28 52h14l8-20 10 38 8-18h14%22 stroke=%22white%22 stroke-width=%228%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 fill=%22none%22/></svg>" />
+  <link id="appleIcon" rel="apple-touch-icon" href="" />
+  <style>
+    :root {
+      --bg: #070911;
+      --bg-elevated: rgba(18, 22, 38, 0.85);
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.18);
+      --danger: #ef4444;
+      --success: #10b981;
+      --msg-out: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --msg-in: rgba(255, 255, 255, 0.08);
+      --font-size: 15px;
+      --safe-top: env(safe-area-inset-top, 14px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+    body.light {
+      --bg: #f2f4f8;
+      --bg-elevated: rgba(255, 255, 255, 0.9);
+      --glass: rgba(0, 0, 0, 0.04);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --text: #111827;
+      --text-muted: #6b7280;
+      --msg-in: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); font-size: var(--font-size);
+    }
+    .app { position: relative; height: 100%; width: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+    .screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+    .screen.active { display: flex; }
+
+    /* Auth */
+    .auth-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 28px 24px; gap: 18px; background: radial-gradient(circle at top right, var(--accent-soft), transparent 55%); }
+    .brand-logo { width: 72px; height: 72px; border-radius: 22px; background: var(--msg-out); display: grid; place-items: center; margin: 0 auto 6px; box-shadow: 0 12px 30px var(--accent-soft); }
+    .brand-title { text-align: center; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .brand-sub { text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 10px; }
+    .tabs { display: flex; background: var(--glass); border: 1px solid var(--glass-border); border-radius: 14px; padding: 4px; }
+    .tab-btn { flex: 1; padding: 10px; border: none; background: transparent; color: var(--text-muted); font-weight: 600; border-radius: 10px; cursor: pointer; }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .input { width: 100%; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--glass-border); background: var(--glass); color: var(--text); font-size: 15px; outline: none; }
+    .input:focus { border-color: var(--accent); }
+    .btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: var(--msg-out); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .btn-secondary { background: var(--glass); color: var(--text); border: 1px solid var(--glass-border); font-weight: 600; }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+
+    /* Header */
+    .header { padding: calc(var(--safe-top) + 6px) 16px 12px; display: flex; align-items: center; justify-content: space-between; background: var(--bg-elevated); backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); z-index: 10; }
+    .header-title { font-size: 20px; font-weight: 800; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--glass); color: var(--text); display: grid; place-items: center; cursor: pointer; font-size: 17px; }
+
+    /* Main content */
+    .content { flex: 1; overflow-y: auto; padding: 12px 14px calc(76px + var(--safe-bottom)); }
+    .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: var(--glass); border: 1px solid transparent; margin-bottom: 8px; cursor: pointer; }
+    .chat-item:active { transform: scale(0.98); border-color: var(--accent); }
+    .avatar { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff; flex-shrink: 0; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .chat-meta { flex: 1; min-width: 0; }
+    .chat-name { font-weight: 700; display: flex; justify-content: space-between; }
+    .chat-time { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+    .chat-last { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+
+    /* Chat View */
+    .chat-view { position: absolute; inset: 0; background: var(--bg); z-index: 20; display: none; flex-direction: column; }
+    .chat-view.open { display: flex; }
+    .messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 78%; padding: 10px 14px; border-radius: 18px; line-height: 1.38; position: relative; word-break: break-word; }
+    .msg.in { align-self: flex-start; background: var(--msg-in); border-bottom-left-radius: 6px; border: 1px solid var(--glass-border); }
+    .msg.out { align-self: flex-end; background: var(--msg-out); color: #fff; border-bottom-right-radius: 6px; }
+    .msg img.photo { max-width: 220px; border-radius: 12px; display: block; margin-top: 4px; }
+    .msg .file-box { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(0,0,0,0.2); border-radius: 10px; font-size: 13px; }
+    .msg .circle-note { width: 150px; height: 150px; border-radius: 50%; background: linear-gradient(135deg, #06b6d4, #6366f1); display: grid; place-items: center; font-size: 13px; font-weight: 700; text-align: center; padding: 12px; border: 3px solid rgba(255,255,255,0.5); }
+    .msg-footer { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 10px; opacity: 0.78; margin-top: 4px; }
+    .msg-actions { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; opacity: 0.85; }
+    .msg-actions button { background: rgba(0,0,0,0.22); border: none; color: inherit; padding: 3px 7px; border-radius: 8px; cursor: pointer; font-size: 11px; }
+    .composer { padding: 10px 12px calc(10px + var(--safe-bottom)); display: flex; align-items: center; gap: 8px; background: var(--bg-elevated); border-top: 1px solid var(--glass-border); }
+    .composer input[type="text"] { flex: 1; padding: 11px 14px; border-radius: 20px; border: 1px solid var(--glass-border); background: var(--glass); color: var(--text); outline: none; }
+
+    /* Bottom Nav */
+    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: calc(64px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); display: flex; background: var(--bg-elevated); backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border); z-index: 15; }
+    .nav-btn { flex: 1; border: none; background: transparent; color: var(--text-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* Cards & Settings */
+    .card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+    .card h3 { font-size: 14px; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--glass-border); }
+    .row:last-child { border-bottom: none; }
+    .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+    .swatch { width: 32px; height: 32px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; }
+    .swatch.active { border-color: #fff; transform: scale(1.08); }
+
+    /* Modal */
+    .modal-bg { position: absolute; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(6px); z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal { width: 100%; max-width: 340px; background: #141827; color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .light .modal { background: #fff; color: #111; border-color: #e5e7eb; }
+    video#camPreview { width: 200px; height: 200px; border-radius: 50%; object-fit: cover; margin: 0 auto; border: 3px solid var(--accent); background: #000; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="screen active">
+    <div class="auth-wrap">
+      <div>
+        <div class="brand-logo">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div class="brand-title">Пульс</div>
+        <div class="brand-sub">Приватный мессенджер для iOS</div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchAuthTab('login')">Вход</button>
+        <button class="tab-btn" onclick="switchAuthTab('reg')">Регистрация</button>
+      </div>
+      <input id="authName" class="input hidden" type="text" placeholder="Ваше имя (например, Алексей)" />
+      <input id="authUser" class="input" type="text" placeholder="Логин или @username" />
+      <input id="authPass" class="input" type="password" placeholder="Пароль" />
+      <button id="authSubmit" class="btn" onclick="handleAuth()">Войти</button>
+      <button class="btn btn-secondary" onclick="demoLogin()">Быстрый демо-вход</button>
+    </div>
+  </div>
+
+  <!-- MAIN SCREEN -->
+  <div id="mainScreen" class="screen">
+    <div class="header">
+      <div id="headerTitle" class="header-title">Чаты</div>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" title="Добавить контакт" onclick="openModal('addContactModal')">＋</button>
+      </div>
+    </div>
+
+    <!-- Chats Tab -->
+    <div id="tabChats" class="content"></div>
+
+    <!-- Contacts Tab -->
+    <div id="tabContacts" class="content hidden"></div>
+
+    <!-- Settings Tab -->
+    <div id="tabSettings" class="content hidden">
+      <div class="card">
+        <h3>Профиль</h3>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div id="myAvatar" class="avatar" style="background:var(--accent)">Я</div>
+          <div>
+            <div id="myName" style="font-weight:700; font-size:17px;">Пользователь</div>
+            <div id="myUsername" style="color:var(--text-muted); font-size:13px;">@user</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Оформление и иконка</h3>
+        <div class="row">
+          <span>Светлая тема</span>
+          <input type="checkbox" id="themeToggle" onchange="toggleTheme(this.checked)" />
+        </div>
+        <div class="row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+          <span>Акцентный цвет</span>
+          <div class="swatches">
+            <div class="swatch active" style="background:#6366f1" onclick="setAccent('#6366f1', this)"></div>
+            <div class="swatch" style="background:#10b981" onclick="setAccent('#10b981', this)"></div>
+            <div class="swatch" style="background:#f43f5e" onclick="setAccent('#f43f5e', this)"></div>
+            <div class="swatch" style="background:#0ea5e9" onclick="setAccent('#0ea5e9', this)"></div>
+            <div class="swatch" style="background:#f59e0b" onclick="setAccent('#f59e0b', this)"></div>
+          </div>
+        </div>
+        <div class="row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+          <span>Своя иконка приложения</span>
+          <input type="file" accept="image/*" onchange="setCustomIcon(event)" style="font-size:13px; width:100%;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Приватность и безопасность</h3>
+        <div class="row">
+          <span>Скрывать статус «в сети»</span>
+          <input type="checkbox" id="privOnline" onchange="saveSettings()" />
+        </div>
+        <div class="row">
+          <span>Запретить скриншоты (индикатор)</span>
+          <input type="checkbox" id="privScreen" onchange="saveSettings()" />
+        </div>
+        <div class="row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+          <span>PIN-код блокировки (4 цифры)</span>
+          <input id="pinInput" class="input" type="password" maxlength="4" placeholder="Например, 1234" onchange="savePin(this.value)" />
+        </div>
+      </div>
+
+      <button class="btn btn-danger" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('Chats', this)">💬<span>Чаты</span></button>
+      <button class="nav-btn" onclick="switchTab('Contacts', this)">👥<span>Контакты</span></button>
+      <button class="nav-btn" onclick="switchTab('Settings', this)">⚙️<span>Настройки</span></button>
+    </div>
+  </div>
+
+  <!-- CHAT VIEW -->
+  <div id="chatView" class="chat-view">
+    <div class="header">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="icon-btn" onclick="closeChat()">‹</button>
+        <div>
+          <div id="activeChatName" style="font-weight:700;">Контакт</div>
+          <div style="font-size:12px; color:var(--success);">в сети</div>
+        </div>
+      </div>
+      <button class="icon-btn" title="Видео-кружок" onclick="openVideoNote()">🎥</button>
+    </div>
+    <div id="messagesList" class="messages"></div>
+    <div class="composer">
+      <label class="icon-btn" title="Фото или файл">📎<input type="file" hidden onchange="sendAttachment(event)" /></label>
+      <input id="msgInput" type="text" placeholder="Сообщение..." onkeypress="if(event.key==='Enter')sendMsg()" />
+      <button class="icon-btn" style="background:var(--accent); color:#fff;" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+
+  <!-- ADD CONTACT MODAL -->
+  <div id="addContactModal" class="modal-bg">
+    <div class="modal">
+      <h3>Новый контакт</h3>
+      <input id="newContactName" class="input" type="text" placeholder="Имя контакта" />
+      <input id="newContactUser" class="input" type="text" placeholder="@username" />
+      <button class="btn" onclick="addContact()">Добавить и открыть чат</button>
+      <button class="btn btn-secondary" onclick="closeModal('addContactModal')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- VIDEO NOTE MODAL -->
+  <div id="videoModal" class="modal-bg">
+    <div class="modal" style="text-align:center;">
+      <h3>Видео-кружок</h3>
+      <video id="camPreview" autoplay muted playsinline></video>
+      <div id="recStatus" style="font-size:13px; color:var(--text-muted);">Готов к записи</div>
+      <button class="btn" onclick="sendVideoNote()">Отправить кружок</button>
+      <button class="btn btn-secondary" onclick="closeVideoNote()">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- FORWARD MODAL -->
+  <div id="forwardModal" class="modal-bg">
+    <div class="modal">
+      <h3>Переслать в чат</h3>
+      <div id="forwardList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <button class="btn btn-secondary" onclick="closeModal('forwardModal')">Отмена</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const defaultState = {
+    user: null,
+    authMode: 'login',
+    accent: '#6366f1',
+    light: false,
+    pin: '',
+    contacts: [
+      { id: 'c1', name: 'Пульс Бот', username: '@pulse_bot', color: '#6366f1', messages: [
+        { id: 'm1', out: false, type: 'text', text: 'Добро пожаловать в Пульс! Здесь можно добавлять контакты, отправлять фото, файлы и видео-кружки.', time: '12:00' }
+      ]},
+      { id: 'c2', name: 'Алина', username: '@alina_k', color: '#ec4899', messages: [
+        { id: 'm2', out: false, type: 'text', text: 'Привет! Как продвигается сборка IPA?', time: '12:14' }
+      ]}
+    ],
+    activeChatId: null,
+    forwardMsg: null
+  };
+
+  let state = JSON.parse(localStorage.getItem('pulse_ios_state')) || defaultState;
+  let camStream = null;
+
+  function save() { localStorage.setItem('pulse_ios_state', JSON.stringify(state)); }
+
+  function applyTheme() {
+    document.body.classList.toggle('light', state.light);
+    document.documentElement.style.setProperty('--accent', state.accent);
+    document.getElementById('themeToggle').checked = state.light;
+  }
+
+  function switchAuthTab(mode) {
+    state.authMode = mode;
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (mode === 'login' && i === 0) || (mode === 'reg' && i === 1)));
+    document.getElementById('authName').classList.toggle('hidden', mode === 'login');
+    document.getElementById('authSubmit').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+  }
+
+  function handleAuth() {
+    const user = document.getElementById('authUser').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    const name = document.getElementById('authName').value.trim() || user;
+    if (!user || !pass) return alert('Введите логин и пароль');
+    state.user = { name, username: user.startsWith('@') ? user : '@' + user, pass };
+    save();
+    enterApp();
+  }
+
+  function demoLogin() {
+    state.user = { name: 'Ярослав', username: '@pulse_user', pass: '0000' };
+    save();
+    enterApp();
+  }
+
+  function enterApp() {
+    if (state.pin) {
+      const entered = prompt('Введите PIN-код приложения:');
+      if (entered !== state.pin) return alert('Неверный PIN-код');
+    }
+    document.getElementById('authScreen').classList.remove('active');
+    document.getElementById('mainScreen').classList.add('active');
+    document.getElementById('myName').textContent = state.user.name;
+    document.getElementById('myUsername').textContent = state.user.username;
+    document.getElementById('myAvatar').textContent = state.user.name[0].toUpperCase();
+    applyTheme();
+    renderChats();
+    renderContacts();
+  }
+
+  function logout() {
+    state.user = null;
+    save();
+    document.getElementById('mainScreen').classList.remove('active');
+    document.getElementById('authScreen').classList.add('active');
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['Chats', 'Contacts', 'Settings'].forEach(t => document.getElementById('tab' + t).classList.toggle('hidden', t !== tab));
+    document.getElementById('headerTitle').textContent = tab === 'Chats' ? 'Чаты' : tab === 'Contacts' ? 'Контакты' : 'Настройки';
+  }
+
+  function renderChats() {
+    const el = document.getElementById('tabChats');
+    el.innerHTML = state.contacts.map(c => {
+      const last = c.messages[c.messages.length - 1];
+      const preview = !last ? 'Нет сообщений' : last.type === 'photo' ? '📷 Фото' : last.type === 'file' ? '📎 ' + last.fileName : last.type === 'circle' ? '🎥 Видео-кружок' : last.text;
+      return `<div class="chat-item" onclick="openChat('${c.id}')">
+        <div class="avatar" style="background:${c.color}">${c.name[0].toUpperCase()}</div>
+        <div class="chat-meta">
+          <div class="chat-name"><span>${c.name}</span><span class="chat-time">${last ? last.time : ''}</span></div>
+          <div class="chat-last">${preview}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderContacts() {
+    const el = document.getElementById('tabContacts');
+    el.innerHTML = state.contacts.map(c => `
+      <div class="chat-item" onclick="openChat('${c.id}')">
+        <div class="avatar" style="background:${c.color}">${c.name[0].toUpperCase()}</div>
+        <div class="chat-meta">
+          <div class="chat-name">${c.name}</div>
+          <div class="chat-last">${c.username}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  function openChat(id) {
+    state.activeChatId = id;
+    const c = state.contacts.find(x => x.id === id);
+    document.getElementById('activeChatName').textContent = c.name;
+    document.getElementById('chatView').classList.add('open');
+    renderMessages();
+  }
+
+  function closeChat() { document.getElementById('chatView').classList.remove('open'); renderChats(); }
+
+  function renderMessages() {
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    const list = document.getElementById('messagesList');
+    list.innerHTML = c.messages.map((m, idx) => {
+      let body = m.text || '';
+      if (m.type === 'photo') body = `<img class="photo" src="${m.data}" />`;
+      if (m.type === 'file') body = `<div class="file-box">📎 ${m.fileName}</div>`;
+      if (m.type === 'circle') body = `<div class="circle-note">🎥 Кружок<br>${m.time}</div>`;
+      return `<div class="msg ${m.out ? 'out' : 'in'}">
+        ${body}
+        <div class="msg-footer"><span>${m.time}</span>${m.out ? '<span>✓✓</span>' : ''}</div>
+        <div class="msg-actions">
+          <button onclick="openForward(${idx})">↪ Переслать</button>
+          <button onclick="deleteMsg(${idx})">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function nowTime() { return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
+
+  function sendMsg() {
+    const input = document.getElementById('msgInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    c.messages.push({ id: Date.now(), out: true, type: 'text', text, time: nowTime() });
+    input.value = '';
+    save();
+    renderMessages();
+  }
+
+  function sendAttachment(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        c.messages.push({ id: Date.now(), out: true, type: 'photo', data: reader.result, time: nowTime() });
+        save(); renderMessages();
+      };
+      reader.readAsDataURL(file);
+    } else {
+      c.messages.push({ id: Date.now(), out: true, type: 'file', fileName: file.name, time: nowTime() });
+      save(); renderMessages();
+    }
+    e.target.value = '';
+  }
+
+  async function openVideoNote() {
+    openModal('videoModal');
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      document.getElementById('camPreview').srcObject = camStream;
+      document.getElementById('recStatus').textContent = 'Камера активна';
+    } catch {
+      document.getElementById('recStatus').textContent = 'Камера недоступна — отправится демо-кружок';
+    }
+  }
+
+  function closeVideoNote() {
+    if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+    closeModal('videoModal');
+  }
+
+  function sendVideoNote() {
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    c.messages.push({ id: Date.now(), out: true, type: 'circle', time: nowTime() });
+    save(); renderMessages(); closeVideoNote();
+  }
+
+  function deleteMsg(idx) {
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    c.messages.splice(idx, 1);
+    save(); renderMessages();
+  }
+
+  function openForward(idx) {
+    const c = state.contacts.find(x => x.id === state.activeChatId);
+    state.forwardMsg = c.messages[idx];
+    const list = document.getElementById('forwardList');
+    list.innerHTML = state.contacts.map(target => `<button class="btn btn-secondary" onclick="doForward('${target.id}')">${target.name}</button>`).join('');
+    openModal('forwardModal');
+  }
+
+  function doForward(targetId) {
+    const target = state.contacts.find(x => x.id === targetId);
+    target.messages.push({ ...state.forwardMsg, id: Date.now(), out: true, time: nowTime() });
+    save(); closeModal('forwardModal');
+    if (targetId === state.activeChatId) renderMessages();
+    alert('Переслано в чат: ' + target.name);
+  }
+
+  function addContact() {
+    const name = document.getElementById('newContactName').value.trim();
+    const username = document.getElementById('newContactUser').value.trim() || '@user';
+    if (!name) return alert('Введите имя');
+    const colors = ['#6366f1', '#10b981', '#f43f5e', '#0ea5e9', '#f59e0b', '#8b5cf6'];
+    const id = 'c' + Date.now();
+    state.contacts.unshift({ id, name, username: username.startsWith('@') ? username : '@' + username, color: colors[Math.floor(Math.random()*colors.length)], messages: [] });
+    save(); closeModal('addContactModal');
+    document.getElementById('newContactName').value = '';
+    document.getElementById('newContactUser').value = '';
+    renderChats(); renderContacts(); openChat(id);
+  }
+
+  function toggleTheme(val) { state.light = val; save(); applyTheme(); }
+  function setAccent(color, el) {
+    state.accent = color;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    save(); applyTheme();
+  }
+  function setCustomIcon(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById('favicon').href = reader.result;
+      document.getElementById('appleIcon').href = reader.result;
+      alert('Иконка приложения обновлена!');
+    };
+    reader.readAsDataURL(file);
+  }
+  function savePin(val) { state.pin = val.trim(); save(); }
+  function saveSettings() { save(); }
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  if (state.user) enterApp();
+</script>
+</body>
+</html>

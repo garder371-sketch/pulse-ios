@@ -1,0 +1,10 @@
+{
+  "appId": "com.pulse.messenger",
+  "appName": "Pulse",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#0b0d17"
+  }
+}
